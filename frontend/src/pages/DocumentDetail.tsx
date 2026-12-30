@@ -29,12 +29,12 @@ export default function DocumentDetail() {
   }
 
   if (error) return <p className="text-sm text-red-600">{error}</p>
-  if (!doc) return <p className="text-sm text-stone-400">Betöltés...</p>
+  if (!doc) return <p className="text-sm text-stone-400">Loading...</p>
 
   return (
     <div className="mx-auto flex max-w-md flex-col gap-4">
       <button type="button" onClick={() => navigate(-1)} className="text-sm text-stone-500">
-        ← Vissza
+        ← Back
       </button>
 
       <img
@@ -51,9 +51,9 @@ export default function DocumentDetail() {
 
       {doc.action_required && (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
-          <p className="text-sm font-medium text-amber-800">Teendő: {doc.action_note}</p>
+          <p className="text-sm font-medium text-amber-800">Action needed: {doc.action_note}</p>
           {doc.due_date && (
-            <p className="mt-1 text-xs text-amber-700">Határidő: {doc.due_date}</p>
+            <p className="mt-1 text-xs text-amber-700">Due date: {doc.due_date}</p>
           )}
           <label className="mt-3 flex items-center gap-2 text-sm text-amber-800">
             <input
@@ -62,7 +62,7 @@ export default function DocumentDetail() {
               disabled={saving}
               onChange={() => void toggleDone()}
             />
-            Elintézve
+            Done
           </label>
         </div>
       )}

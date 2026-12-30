@@ -1,84 +1,85 @@
-# Dokumentumkezelő (Irattár)
+# Scanbox-DocuSnap
 
-Lásd [ARCHITECTURE.md](./ARCHITECTURE.md) a teljes tervért. Ez a fájl a fejlesztői
-futtatáshoz és a jelenlegi állapothoz ad gyors útmutatót. A HA add-on telepítéséhez
-lásd [DOCS.md](./DOCS.md).
+See [ARCHITECTURE.md](./ARCHITECTURE.md) for the full design. This file is a quick guide
+for running it locally and for the current status. For installing the Home Assistant
+add-on, see [DOCS.md](./DOCS.md).
 
-## HA add-on telepítése
+## Installing the Home Assistant add-on
 
-A repó gyökerében lévő `config.yaml` + `Dockerfile` + `run.sh` egy telepíthető HA
-add-ont ("Irattár") definiál. Telepítés: **Settings → Add-ons → Add-on Store → ⋮ →
-Repositories**, add meg: `https://github.com/zvitkoczi/Scanbox-DocuSnap`, utána az
-"Irattár" megjelenik a boltban, telepíthető és konfigurálható (lásd
-[DOCS.md](./DOCS.md) a beállítási opciókért).
+The `config.yaml` + `Dockerfile` + `run.sh` at the repo root define an installable Home
+Assistant add-on ("Scanbox-DocuSnap"). Install: **Settings → Add-ons → Add-on Store → ⋮ →
+Repositories**, add `https://github.com/zvitkoczi/Scanbox-DocuSnap`; the add-on then
+appears in the store, ready to install and configure (see [DOCS.md](./DOCS.md) for what
+each option means).
 
-## Állapot (MVP)
+## Status (MVP)
 
-Megvan és **tesztelve** (20 automata backend teszt, pytest + respx, lásd `backend/tests/`,
-plusz kiterjedt élő tesztelés a te valódi Home Assistant-odon, lásd lent):
+Built and **tested** (20 automated backend tests, pytest + respx, see `backend/tests/`,
+plus extensive live testing against a real Home Assistant instance, see below):
 
-- Backend (FastAPI + SQLModel + SQLite): dokumentum és óraállás feltöltés, lista, részletek,
-  teendő kipipálás, Home Assistant `ai_task.generate_data` hívás, `calendar.create_event`,
-  sensor-állapot push.
-- Frontend (React + TypeScript + Vite + Tailwind, PWA-alapok): Szkennelés / Dokumentumok /
-  Óraállás nézetek, mobilra optimalizált, böngészőben manuálisan átkattintva működik.
+- Backend (FastAPI + SQLModel + SQLite): document and meter photo upload, listing, detail
+  view, marking actions done, calling Home Assistant's `ai_task.generate_data`,
+  `calendar.create_event`, and pushing sensor state.
+- Frontend (React + TypeScript + Vite + Tailwind, PWA basics): Scan / Documents / Meters
+  views, mobile-optimized, manually click-tested in a browser.
 
-**Élőben leellenőrizve és beállítva a te HA-don** (2026-12-30):
+**Live-verified and configured against a real Home Assistant instance** (2026-12-30):
 
-1. **Google Gemini integráció** felállítva (a kulcsodat te illesztetted be, nem én), entitás:
-   `ai_task.google_ai_task_2` (modell: `gemini-3.1-flash-lite`). HA Fejlesztői eszközök →
-   Akciók alatt, valódi `ai_task.generate_data` hívásokkal, egy szintetikus teszt-számla képpel
-   igazoltuk: a `structure` séma, a `media-source://` kép-attachment, a `text` és `number`
-   szelektoros mezők mind pontosan úgy jönnek vissza, ahogy `backend/app/ai_task.py` várja —
-   **a dokumentum-elemzés kódja módosítás nélkül működik** ezzel az entitással.
-2. **Local Calendar integráció** létrehozva: `calendar.dokumentum_teendok`. Élő teszt közben **két
-   valós hibát találtunk és javítottunk** a kódban:
-   - `end_date` **kizárólagos** — egynapos esemény `start_date == end_date` mellett a HA elutasítja.
-     Javítva: `end_date = start_date + 1 nap`.
-   - A HA **nem ad vissza esemény-azonosítót**, és **nincs is `calendar.delete_event` action** ebben
-     a HA verzióban (megerősítve az action-választóban). A naptár-szinkron ezért **egyirányú**
-     (csak létrehozás) — a teendő kipipálása az appban nem törli a naptáreseményt. Ez dokumentált
-     korlátozás, nem hiba.
-3. A Hailo-Ollama (`qwen3:1.7b`) add-on el lett indítva (korábban le volt állítva, ez okozta a
-   "Failed to connect" hibát), de ez továbbra is **szöveges, nem vision-képes** modell — a
-   dokumentum/óraállás-képfelismeréshez a fenti Gemini entitást használd, ne ezt.
-4. **Teljes feltöltés a valódi backenden keresztül, élesben**: ideiglenesen feltelepítettem
-   Python3-at a HA SSH add-on konténerébe, átmásoltam a backend kódját, és a te
-   `homeassistant.local`-odon futtatva, egy valódi long-lived access tokennel (amit a teszt után
-   rögtön törültem is) **sikeresen végigment a teljes dokumentum- és óraállás-feltöltés**: kép
-   mentve a HA `/media`-jába, Gemini helyesen olvasta ki a tartalmát, a leolvasott óraállás
-   ténylegesen megjelent egy `sensor.villanyora_allas` HA entitásban. Útközben kiderült, hogy a
-   Supervisor-token önmagában **nem elég** a Core API eléréséhez, ha az add-on config nem
-   engedélyezi (`homeassistant_api: true` kell majd a leendő add-onnak — lásd ARCHITECTURE.md
-   2. szakasz). A teszt után mindent eltakarítottam (Python3 eltávolítva, teszt-fájlok törölve,
-   a teszt-token visszavonva) — **csak egy dolog maradt szándékosan**: a `sensor.villanyora_allas`
-   jelenleg a teszt-kép (18450 Ft) értékét mutatja, ezt az első valódi óraállás-feltöltés
-   automatikusan felülírja majd.
+1. **Google Gemini integration** set up (the user pasted the API key themselves, not
+   Claude), entity: `ai_task.google_ai_task_2` (model: `gemini-3.1-flash-lite`). Using Home
+   Assistant's Developer Tools → Actions, with real `ai_task.generate_data` calls against a
+   synthetic test invoice photo, confirmed: the `structure` schema, the `media-source://`
+   image attachment, and the `text`/`number` selector fields all come back exactly in the
+   shape `backend/app/ai_task.py` expects — **the document-analysis code works against this
+   entity without any changes**.
+2. **Local Calendar integration** created: `calendar.dokumentum_teendok` (the user's
+   existing instance still uses this Hungarian-named entity; new installs default to
+   `calendar.document_todo`, see the open question below). Live testing surfaced **two real
+   bugs, both fixed**:
+   - `end_date` is **exclusive** — a one-day event with `start_date == end_date` is
+     rejected by Home Assistant. Fixed: `end_date = start_date + 1 day`.
+   - Home Assistant **returns no event ID**, and this version has **no
+     `calendar.delete_event` action at all** (confirmed via the action picker). Calendar
+     sync is therefore **one-way** (create only) — marking an item done in the app does not
+     remove the calendar event. This is a documented limitation, not a bug.
+3. The Hailo-Ollama (`qwen3:1.7b`) add-on was started (it had been stopped, which caused
+   the original "Failed to connect" error), but it's still a **text-only, non-vision**
+   model — use the Gemini entity above for document/meter image analysis, not this one.
+4. **A full upload through the real backend, live**: temporarily installed Python 3 inside
+   the Home Assistant SSH add-on's container, copied the backend code over, and running it
+   on the user's own Home Assistant host with a real long-lived access token (revoked again
+   right after the test) **successfully completed a full document and meter upload**: the
+   image was saved into Home Assistant's `/media`, Gemini read its content correctly, and
+   the meter reading actually showed up in a `sensor.villanyora_allas` entity. Along the
+   way it turned out the Supervisor token alone is **not enough** to reach the Core API
+   unless the add-on config allows it (`homeassistant_api: true` — see ARCHITECTURE.md
+   section 2). Everything from the test was cleaned up afterwards (Python 3 removed, test
+   files deleted, test token revoked) — the **one thing left on purpose**: the
+   `sensor.villanyora_allas` entity still shows the test photo's value, which the first
+   real meter upload will overwrite.
+5. **The add-on is actually installed and running on the user's Home Assistant, live**: the
+   repository was made public (with the user's approval — Supervisor can only clone a
+   public repo), added as an add-on repository, installed, configured
+   (`ai_task.google_ai_task_2` in both AI Task fields), and started. All three views (Scan,
+   Documents, Meters) work correctly through the Ingress web UI. This surfaced **two more
+   real bugs, both fixed**:
+   - The Vite build produced **absolute** (`/assets/...`) paths, which hit the domain root
+     instead of the correct Ingress path prefix → 404. Fixed with `base: './'` in
+     `vite.config.ts` (and the same fix for `manifest.json`'s `start_url`/`icons`).
+   - The frontend's own API calls (`api.ts`, and `DocumentDetail`'s image `src`) also used
+     **absolute** `/api/...` paths, with the same 404 effect → fixed by making them relative
+     (`api/...`).
+   - After each fix, the add-on was rebuilt, updated, and re-verified live.
 
-5. **Az add-on ténylegesen telepítve és fut a te HA-don, élesben** (0.1.2): a repót
-   publikussá tettük (a te jóváhagyásoddal — a HA Supervisor csak publikus repót tud
-   klónozni), hozzáadva mint add-on repository, telepítve, konfigurálva
-   (`ai_task.google_ai_task_2` mindkét AI Task mezőben), elindítva. Az Ingress-es Web UI-n
-   keresztül mindhárom nézet (Szkennelés, Dokumentumok, Óraállás) hibátlanul működik.
-   Eközben **két újabb valós hibát találtunk és javítottunk**:
-   - A Vite build **abszolút** (`/assets/...`) útvonalakat generált, amik a domain gyökerére
-     mentek a helyes Ingress-prefix helyett → 404. Javítva: `base: './'` a `vite.config.ts`-ben
-     (+ ugyanez `manifest.json` `start_url`/`icons`-ban).
-   - A frontend saját API-hívásai (`api.ts`, és a `DocumentDetail` kép-src-je) is **abszolút**
-     `/api/...` útvonalat használtak, ugyanazzal a 404 hatással → javítva relatív
-     (`api/...`) útvonalra.
-   - Mindkét javítás után újraépítve és frissítve az add-ont (0.1.0 → 0.1.1 → 0.1.2), élőben
-     visszaellenőrizve.
+**Not yet tested**:
 
-**Még nincs tesztelve**:
+- Camera access inside the Home Assistant Ingress iframe on iOS Safari.
+- An actual photo upload from a phone through the Ingress web UI (the GET-based document
+  list works, but the automated browser couldn't drive the multipart upload because the
+  camera input sits inside a nested iframe the automation tooling couldn't reach) — worth
+  trying from your phone.
 
-- Kamera-hozzáférés HA Ingress iframe-ben iOS Safarin.
-- Egy teljes fotó-feltöltés ténylegesen a böngészőből az Ingress-es felületen keresztül
-  (a GET-alapú lista-betöltést igen, de a multipart feltöltést az automatizált böngésző
-  nem tudta kipróbálni, mert a kamera-input egy beágyazott iframe-ben van, amit az
-  automatizálási eszközök nem értek el) — ezt érdemes neked kipróbálnod a telefonodról.
-
-## Helyi futtatás
+## Running locally
 
 Backend:
 
@@ -91,10 +92,11 @@ HA_URL=http://homeassistant.local:8123 HA_TOKEN=<long-lived-token> \
 .venv/bin/uvicorn app.main:app --port 8010
 ```
 
-(`HA_TOKEN`-t te hozod létre a HA profilodban: Profil → lapozz le → Long-lived access tokens.
-Ezt is neked kell megtenned, API-kulcsot/tokent nem állítok elő vagy nem adok meg én.)
+(You create the `HA_TOKEN` yourself in your Home Assistant profile: Profile → scroll down →
+Long-lived access tokens. This is also something you need to do yourself — Claude never
+generates or supplies API keys/tokens.)
 
-Tesztek:
+Tests:
 
 ```bash
 cd backend
@@ -109,13 +111,17 @@ npm install
 npm run dev
 ```
 
-A Vite dev szerver proxyzza a `/api`-t a `http://127.0.0.1:8010`-re (lásd `vite.config.ts`),
-tehát a böngészőben a `http://localhost:5173` címen minden működik, amíg a backend is fut.
+The Vite dev server proxies `/api` to `http://127.0.0.1:8010` (see `vite.config.ts`), so
+everything works at `http://localhost:5173` in the browser as long as the backend is also
+running.
 
-## Következő lépések
+## Next steps
 
-1. Próbáld ki telefonról: nyisd meg az Irattárt a HA sidebar/Settings → Apps alól, és
-   fotózz le egy valódi dokumentumot vagy órát — ez az egyetlen rész, amit innen nem
-   tudtam automatizálva kipróbálni.
-2. Ha szeretnéd, állíts be egy `app_base_url`-t az add-on konfigurációjában (jelenleg üres),
-   hogy a naptáresemények mélylinkje ténylegesen működjön.
+1. Try it from your phone: open Scanbox-DocuSnap from the Home Assistant sidebar or
+   Settings → Apps, and photograph a real document or meter — this is the one part that
+   couldn't be tested from here in an automated way.
+2. If you want working deep links from calendar events, set `app_base_url` in the add-on's
+   configuration (currently empty).
+3. Optional: rename the existing `calendar.dokumentum_teendok` entity (or create a fresh
+   `calendar.document_todo` one) if you'd like the calendar entity name to match the new
+   English default.

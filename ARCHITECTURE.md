@@ -1,38 +1,63 @@
-# Dokumentum-szkennelő és kategorizáló rendszer — architektúra terv
+# Document scanner and categorizer system — architecture plan
 
-Státusz: **MVP implementálva, HA add-onként ("Irattár") csomagolva, és ténylegesen telepítve/futtatva a felhasználó élő Home Assistant-ján (v0.1.2) — lásd [README.md](./README.md) a futtatáshoz és [DOCS.md](./DOCS.md) a telepítéshez. Az egyetlen hátralévő rész egy valódi, telefonos fotó-feltöltés kipróbálása.**
+Status: **MVP implemented, packaged as a Home Assistant add-on ("Scanbox-DocuSnap"), and
+actually installed/running on the user's live Home Assistant instance (v0.2.0) — see
+[README.md](./README.md) for running it and [DOCS.md](./DOCS.md) for installing it. The
+only remaining step is trying a real photo upload from a phone.**
 
-## 1. Cél és use case-ek
+## 1. Goal and use cases
 
-1. **Dokumentum befogadás**: telefonról lefotózott levél/számla/értesítő → AI kategorizálja, összefoglalja (rövid + részletes), eltárolja a képet és a kinyert tartalmat, megállapítja, van-e teendő vele. Ha van teendő, a rendszer automatikusan felvesz egy HA naptáreseményt is, ami visszalinkel a dokumentumra.
-2. **Óraállás leolvasás**: villany-/gáz-/vízóra lefotózva → AI felismeri az óra típusát és a leolvasott értéket, eltárolja idősorként, és feltölti egy Home Assistant entitásba (Energy Dashboard / long-term statistics).
-3. A korábbi megoldás (saját oldal → Dropbox + Google Sheet) kiváltása egy önálló, profi, önhosztolt rendszerrel.
+1. **Document intake**: a letter/bill/notice photographed on a phone → AI categorizes it,
+   summarizes it (short + detailed), stores the photo and the extracted content, and
+   determines whether it needs action. If it does, the system automatically creates a HA
+   calendar event that links back to the document.
+2. **Meter reading**: a photo of an electricity/gas/water meter → AI recognizes the meter
+   type and the reading, stores it as a time series, and pushes it into a Home Assistant
+   entity (Energy Dashboard / long-term statistics).
+3. Replacing the previous solution (a small personal webpage → Dropbox + Google Sheet) with
+   a standalone, professional, self-hosted system.
 
-## 2. Hosztolási forma: Home Assistant Add-on
+## 2. Hosting form: Home Assistant Add-on
 
-A rendszer egy **privát Home Assistant add-onként** fut a Raspberry Pi 5-ön, Supervisor által menedzselt Docker konténerben, **Ingress**-en keresztül elérve.
+The system runs as a **private Home Assistant add-on** on the Raspberry Pi 5, in a
+Supervisor-managed Docker container, reached through **Ingress**.
 
-Ez a döntés a meglévő infrastruktúrára épít:
+This decision builds on the existing infrastructure:
 
-- **Auth ingyen jön**: az Ingress a HA saját loginját (és 2FA-ját) örökli — nem kell saját auth-réteget építeni. A Cloudflare Tunnel már most a HA frontendet publikálja kifelé, ez változatlanul működik, az add-on UI-ja a HA menün belül jelenik meg.
-- **Backup ingyen jön**: az add-on `/data` mappája (SQLite + képek) automatikusan benne van a HA snapshot/backup rendszerében, amit a felhasználó már használ (ide tartozik a külső backup cél is, amit a HA backup konfigurációjában állít be — nincs szükség külön backup-megoldásra).
-- **Meter → entitás integráció natív**: a Supervisor API-n (`SUPERVISOR_TOKEN`, `http://supervisor/core/api/...`) keresztül az add-on közvetlenül létrehozhat/frissíthet sensor entitásokat, amik megjelennek az Energy Dashboardban is.
-- **Docker-natív**, csak Supervisor-menedzselt, nem közvetlen docker-compose.
+- **Auth comes for free**: Ingress inherits Home Assistant's own login (and 2FA) — no need
+  to build a separate auth layer. The Cloudflare Tunnel already publishes the HA frontend
+  externally, and that keeps working unchanged; the add-on's UI shows up inside the HA menu.
+- **Backups come for free**: the add-on's `/data` folder (SQLite + images) is automatically
+  part of the HA snapshot/backup system the user already uses (this includes whatever
+  external backup target is configured in HA's backup settings — no separate backup
+  solution is needed).
+- **Meter → entity integration is native**: through the Supervisor API (`SUPERVISOR_TOKEN`,
+  `http://supervisor/core/api/...`), the add-on can directly create/update sensor entities,
+  which then show up in the Energy Dashboard too.
+- **Docker-native**, purely Supervisor-managed, not a direct docker-compose setup.
 
-Kockázatok, amiket implementáció közben validálni kell:
-- Kamera-hozzáférés (`<input type="file" capture>`) Ingress iframe-ben iOS Safarin — várhatóan működik, de élesben tesztelendő.
-- **aarch64** build szükséges (Pi 5).
-- Nincs automatikus update-csatorna, mert nem publikus add-on — saját add-on repo (git repo HA-hoz hozzáadva) kezeli a verziókat.
+Risks to validate during implementation:
+- Camera access (`<input type="file" capture>`) inside the Ingress iframe on iOS Safari —
+  expected to work, but needs live testing.
+- Requires an **aarch64** build (Pi 5).
+- No automatic update channel, since it's not a public add-on — a dedicated add-on repo
+  (a git repo added to HA) manages versions instead.
 
-**Élőben megerősítve (2026-12-30)**: a `SUPERVISOR_TOKEN` önmagában **nem elég** a Core API eléréséhez (`http://supervisor/core/api/...` 401-et ad vissza még helyes tokennel is), ha az add-on config nem engedélyezi — ehhez az add-on `config.yaml`-jában **`homeassistant_api: true`** kell majd (ezt teszteltük egy olyan add-on konténerben, aminél ez nincs bekapcsolva, és 401-et kaptunk; egy valódi Core-szintű long-lived tokennel ugyanaz a hívás viszont működött). Ezt a leendő add-on csomagolásnál külön be kell állítani, különben a Supervisor API-n keresztüli AI Task / naptár / sensor hívások mind el fognak bukni.
+**Live-confirmed (2026-12-30)**: `SUPERVISOR_TOKEN` alone is **not enough** to reach the
+Core API (`http://supervisor/core/api/...` returns 401 even with a token that is otherwise
+correct) unless the add-on config allows it — this requires **`homeassistant_api: true`**
+in the add-on's `config.yaml` (confirmed by testing in an add-on container that didn't have
+this enabled, which got a 401; the same call worked fine with a real Core-level long-lived
+token). This has to be set explicitly when packaging the add-on, or all Supervisor-API-based
+AI Task / calendar / sensor calls will fail.
 
-## 3. Komponensek
+## 3. Components
 
 ```
 ┌─────────────────────────────────────────────────────────┐
 │  Home Assistant (Supervisor, Ingress, Cloudflare Tunnel) │
 │  ┌─────────────────────────────────────────────────┐    │
-│  │  Add-on konténer (aarch64 Docker image)          │    │
+│  │  Add-on container (aarch64 Docker image)         │    │
 │  │                                                   │    │
 │  │  ┌───────────────┐      ┌─────────────────────┐ │    │
 │  │  │  Frontend      │      │  Backend API        │ │    │
@@ -42,8 +67,8 @@ Kockázatok, amiket implementáció közben validálni kell:
 │  │                    ┌────────────────┼───────────┐ │    │
 │  │                    ▼                ▼           ▼ │    │
 │  │              ┌──────────┐    ┌───────────┐ ┌────────┐│    │
-│  │              │ SQLite    │    │ Képtár    │ │AI réteg││    │
-│  │              │ (/data)   │    │ (/data)   │ │(adapter)││   │
+│  │              │ SQLite    │    │ Image      │ │AI layer││    │
+│  │              │ (/data)   │    │ store (/data)│ │(adapter)│   │
 │  │              └──────────┘    └───────────┘ └───┬────┘│    │
 │  └─────────────────────────────────────────────────┼────┘    │
 │                                                     │         │
@@ -51,147 +76,206 @@ Kockázatok, amiket implementáció közben validálni kell:
                                                         │
                           ┌─────────────────────────────┼───────────────┐
                           ▼                             ▼               ▼
-                   Gemini API (cloud)         Ollama (lokális, Pi)   Supervisor API
-                   — elsődleges, vision        — opcionális fallback  (meter → HA
-                   multimodal                   / offline-mód          entitás)
+                   Gemini API (cloud)         Ollama (local, Pi)    Supervisor API
+                   — primary, multimodal       — optional fallback   (meter → HA
+                   vision                        / offline mode        entity)
 ```
 
 ### 3.1 Backend — Python / FastAPI
 
-Indoklás: a Gemini és a legtöbb lokális VLM (Ollama) Python SDK/HTTP API-ja a legkiforrottabb, a kép-feldolgozási pipeline (resize, thumbnail, EXIF-kezelés) is Pythonban egyszerű.
+Rationale: Gemini and most local VLMs (Ollama) have the most mature Python SDK/HTTP APIs,
+and the image-processing pipeline (resize, thumbnail, EXIF handling) is also simple in
+Python.
 
-Fő modulok:
-- `api/` — REST végpontok (upload, lista, keresés, részletek, meter history)
-- `ai/` — **HA AI Task kliens** (`ha_ai_task.py`): a `ai_task.generate_data` service hívása a Supervisor API-n keresztül, kép-attachmenttel és JSON sémával. **Nincs saját Gemini/Ollama kliens** — melyik AI szolgáltatást használja, az teljes egészében a HA saját konfigurációjában (AI Task entitás kiválasztása) dől el, a mi oldalunkon csak az `entity_id` konfigurálható (melyik AI Task entitást célozzuk meg — ez lehet akár külön a dokumentum- és külön a meter-feladatra).
-- `storage/` — fájlkezelés: a képeket a **HA megosztott `/media` mappájába** írjuk (add-on `map: media:rw`), hogy media-source hivatkozásként (`media-source://media_source/local/...`) átadhatók legyenek az AI Tasknak attachmentként; SQLite hozzáférés (SQLite marad az add-on saját `/data`-jában).
-- `ha/` — Supervisor API kliens (sensor entitás létrehozás/frissítés meter-adatokhoz, AI Task service hívás)
-- `models.py` — Pydantic sémák a strukturált AI-kimenethez
+Main modules:
+- `api/` — REST endpoints (upload, list, search, detail, meter history)
+- `ai_task.py` — **HA AI Task client**: calls the `ai_task.generate_data` service through
+  the Supervisor API, with an image attachment and a JSON schema. **There is no bespoke
+  Gemini/Ollama client** — which AI service actually does the work is entirely Home
+  Assistant's own configuration (which AI Task entity is picked); our side only configures
+  the `entity_id` (which AI Task entity to target — this can even be different for the
+  document task vs. the meter task).
+- `storage.py` — file handling: images are written into **Home Assistant's shared
+  `/media` folder** (add-on `map: media:rw`), so they can be passed to the AI Task as a
+  media-source attachment (`media-source://media_source/local/...`); SQLite access (SQLite
+  itself stays in the add-on's own `/data`).
+- `ha_client.py` — generic Supervisor API client (creating/updating sensor entities for
+  meter data, calling the AI Task service)
+- `models.py` — the database schema for the structured AI output
 
 ### 3.2 Frontend — React + TypeScript + Vite, PWA
 
-- Mobilra optimalizált (iPhone elsődleges cél), de reszponzív, asztali géppel is teljes értékű.
-- Oldalak:
-  - **Capture** — kamera megnyitása (`capture="environment"`), mód-választó: *Dokumentum* / *Óraállás*, feltöltés után azonnali feldolgozási státusz.
-  - **Dokumentumlista** — keresés, szűrés kategória / teendő szerint, lapozás.
-  - **Dokumentum részletek** — kép, kategória, rövid + részletes összefoglaló, teendő jelzés (kipipálható), eredeti kép letöltése.
-  - **Óraállás történet** — típusonként (villany/gáz/víz) grafikon + táblázat, manuális korrekció lehetősége (ha az AI rosszul olvasott).
-  - **Beállítások** — AI backend választás (Gemini / lokális / auto-fallback), API kulcs (ha nem add-on configból jön).
-- PWA manifest + service worker: "Add to Home Screen", offline üres állapot kezelése (maga a feldolgozás nem offline-képes, de az UI betöltődik).
+- Optimized for mobile (iPhone is the primary target), but responsive and fully usable on
+  desktop too.
+- Pages:
+  - **Capture** — opens the camera (`capture="environment"`), a mode switch: *Document* /
+    *Meter*, immediate processing status after upload.
+  - **Document list** — search, filter by category / pending action, pagination.
+  - **Document detail** — image, category, short + detailed summary, action indicator
+    (can be checked off), original image download.
+  - **Meter history** — per type (electricity/gas/water) chart + table, manual correction
+    if the AI misread something.
+  - **Settings** — AI backend selection (Gemini / local / auto-fallback), API key (if not
+    coming from the add-on config).
+- PWA manifest + service worker: "Add to Home Screen", handling an empty offline state
+  (the processing itself can't work offline, but the UI still loads).
 
-### 3.3 Adattár — SQLite
+### 3.3 Data store — SQLite
 
-`documents` tábla:
-| mező | típus | megjegyzés |
+`documents` table:
+| field | type | notes |
 |---|---|---|
 | id | TEXT (uuid) | |
 | created_at | DATETIME | |
 | image_path | TEXT | `/data/images/...` |
 | thumbnail_path | TEXT | |
-| category | TEXT | AI által megállapított kategória |
-| summary_short | TEXT | egysoros összefoglaló |
-| summary_long | TEXT | részletes összefoglaló |
-| raw_extracted_text | TEXT | OCR/kinyert szöveg (ha van) |
-| action_required | BOOLEAN | van-e teendő |
-| action_note | TEXT | mi a teendő, AI javaslat |
-| action_done | BOOLEAN | kipipálva-e |
-| ai_backend_used | TEXT | melyik AI Task entitás dolgozta fel |
-| ai_raw_response | TEXT | nyers AI válasz, debug célra |
-| due_date | DATE | AI által kiolvasott határidő (ha van), null ha nincs |
-| calendar_event_created | BOOLEAN | sikerült-e naptáreseményt létrehozni (lásd 3.5 — nincs azonosító, mert a HA API nem ad vissza ilyet) |
+| category | TEXT | category assigned by the AI |
+| summary_short | TEXT | one-line summary |
+| summary_long | TEXT | detailed summary |
+| raw_extracted_text | TEXT | OCR/extracted text (if any) |
+| action_required | BOOLEAN | whether action is needed |
+| action_note | TEXT | what the action is, AI's suggestion |
+| action_done | BOOLEAN | whether it's been checked off |
+| ai_backend_used | TEXT | which AI Task entity processed it |
+| ai_raw_response | TEXT | raw AI response, for debugging |
+| due_date | DATE | deadline read by the AI (if any), null otherwise |
+| calendar_event_created | BOOLEAN | whether a calendar event was successfully created (see 3.5 — no ID, because the HA API doesn't return one) |
 
-`meter_readings` tábla:
-| mező | típus | megjegyzés |
+`meter_readings` table:
+| field | type | notes |
 |---|---|---|
 | id | TEXT (uuid) | |
 | created_at | DATETIME | |
 | image_path | TEXT | |
 | meter_type | TEXT | electricity / gas / water |
-| value | REAL | leolvasott érték |
+| value | REAL | the reading |
 | unit | TEXT | kWh / m³ |
-| confidence | REAL | AI bizonyossági szint |
-| ha_entity_id | TEXT | melyik HA entitásba ment |
+| confidence | REAL | AI's confidence level |
+| ha_entity_id | TEXT | which HA entity it was pushed to |
 | corrected_manually | BOOLEAN | |
 
-### 3.4 AI feldolgozási pipeline — Home Assistant AI Task
+### 3.4 AI processing pipeline — Home Assistant AI Task
 
-A HA 2025 óta natívan támogatja az **AI Task** entitás-típust: tetszőleges konfigurált AI-integráció (Google Generative AI/Gemini, Ollama, OpenAI, Anthropic, ...) felkínálhat egy AI Task entitást, amit a `ai_task.generate_data` service-szel lehet meghívni, **kép-attachmenttel** és **JSON-séma szerinti strukturált kimenettel**. Ez pontosan az a réteg, amire a mi app-unk épít — **nem mi választunk Gemini vs. lokális modell közt, hanem a felhasználó, a HA saját UI-jában**, azzal, hogy melyik AI Task entitást jelöli ki a mi konfigurációnkban.
+Since 2025, Home Assistant natively supports the **AI Task** entity type: any configured AI
+integration (Google Generative AI/Gemini, Ollama, OpenAI, Anthropic, ...) can offer an AI
+Task entity, which can be called with the `ai_task.generate_data` service, with an **image
+attachment** and **structured output per a JSON schema**. This is exactly the layer our app
+is built on — **we don't choose between Gemini and a local model; the user does, in Home
+Assistant's own UI**, by picking which AI Task entity our configuration should target.
 
-Folyamat:
-1. Kép feltöltés → resize (max ~2000px) + EXIF-orientáció javítás → mentés a HA megosztott `/media` mappájába (hogy media-source referenciaként átadható legyen).
-2. Mód szerint (dokumentum / óraállás) **más instrukció + más `structure` séma** megy a `ai_task.generate_data` hívásban, de ugyanazon a kliens-kódon keresztül.
-3. A hívás célpontja egy **az app beállításaiban kiválasztott AI Task entitás** (pl. `ai_task.hailo_qwen3`, vagy egy Gemini-alapú entitás, ha a felhasználó azt konfigurálja a HA-ban) — külön entitás állítható be dokumentumhoz és külön óraálláshoz, ha az egyik modell jobb képfelismerésben, mint a másik.
-4. Válasz: a `data` mezőben a kért séma szerinti strukturált JSON (kategória + összefoglalók + teendő, vagy óratípus + érték).
-5. Óraállásnál sikeres feldolgozás után automatikus push a megfelelő HA sensor entitásba a Supervisor API-n keresztül (`state` = érték, `unit_of_measurement`, `device_class: energy/gas/water`, `state_class: total_increasing` a long-term statistics-hoz).
+Flow:
+1. Image upload → resize (max ~2000px) + EXIF orientation fix → saved into Home Assistant's
+   shared `/media` folder (so it can be passed as a media-source reference).
+2. Depending on the mode (document / meter), a **different instruction + different
+   `structure` schema** goes into the `ai_task.generate_data` call, through the same client
+   code.
+3. The call targets an **AI Task entity chosen in the app's settings** (e.g.
+   `ai_task.hailo_qwen3`, or a Gemini-backed entity if the user configures that in HA) — a
+   different entity can be set for documents vs. meters, if one model is better at image
+   recognition than the other.
+4. Response: the `data` field holds the structured JSON per the requested schema (category +
+   summaries + action item, or meter type + value).
+5. For meters, a successful read is automatically pushed into the matching HA sensor entity
+   via the Supervisor API (`state` = value, `unit_of_measurement`, `device_class:
+   energy/gas/water`, `state_class: total_increasing` for long-term statistics).
 
-**Élőben leellenőrizve (2026-12-30)**: a `Google Gemini` integráció felállítva, entitás `ai_task.google_ai_task_2` (modell `gemini-3.1-flash-lite`). HA Fejlesztői eszközök → Akciók alatt, valódi `ai_task.generate_data` hívással, egy teszt-számla képpel igazolva: a `structure` séma, a `media-source://` attachment, a `text` és `number` szelektoros mezők mind pontosan a várt formában jönnek vissza. Az Ollama/qwen3-alapú entitás attachment-támogatása nincs ellenőrizve (és a modell amúgy sem vision-képes, lásd lent).
+**Live-verified (2026-12-30)**: the `Google Gemini` integration was set up, entity
+`ai_task.google_ai_task_2` (model `gemini-3.1-flash-lite`). Using Home Assistant's Developer
+Tools → Actions, with a real `ai_task.generate_data` call against a test invoice photo,
+confirmed: the `structure` schema, the `media-source://` attachment, and the `text`/`number`
+selector fields all come back exactly in the expected shape. Attachment support for the
+Ollama/qwen3-based entity has not been checked (and that model isn't vision-capable anyway,
+see below).
 
-### 3.5 Teendő → Naptár integráció
+### 3.5 Action item → calendar integration
 
-Ha az AI Task válaszában `action_required = true`, a backend automatikusan létrehoz egy HA naptáreseményt a `calendar.create_event` service hívásával.
+If the AI Task response has `action_required = true`, the backend automatically creates a
+HA calendar event by calling the `calendar.create_event` service.
 
-**Élőben leellenőrizve (2026-12-30)**, a `Dokumentum teendők` néven létrehozott Local Calendar entitáson (`calendar.dokumentum_teendok`), valódi hívásokkal HA Fejlesztői eszközök → Akciók alatt — két fontos dolog derült ki, és ennek megfelelően a kód is javítva lett:
+**Live-verified (2026-12-30)**, against a Local Calendar entity created for this purpose
+(`calendar.dokumentum_teendok`), with real calls through Home Assistant's Developer Tools →
+Actions — two important things came up, and the code was fixed accordingly:
 
-- **`end_date` kizárólagos (exclusive)**: egynapos esemény `start_date == end_date` mellett a HA elutasítja ("Expected minimum event duration of 0:00:01"). A helyes hívás `end_date = start_date + 1 nap`.
-- **Nincs esemény-azonosító, és nincs törlő action sem**: sem a `calendar.create_event`, sem a `calendar.get_events` nem ad vissza `uid`/`event_id`-t, és ebben a HA verzióban **nincs `calendar.delete_event` action** (megerősítve az action-választóban: "No matching actions found"). Emiatt a naptár-szinkron **egyirányú** (csak létrehozás): amikor a felhasználó kipipálja a teendőt az appban (`action_done = true`), a `calendar_event_created` flag csak jelzi, hogy volt-e esemény, de a naptárban maradó eseményt a kód nem törli — ez egy tudatos, dokumentált korlátozás, nem hiba.
+- **`end_date` is exclusive**: a one-day event with `start_date == end_date` is rejected by
+  HA ("Expected minimum event duration of 0:00:01"). The correct call uses
+  `end_date = start_date + 1 day`.
+- **No event ID, and no delete action either**: neither `calendar.create_event` nor
+  `calendar.get_events` returns a `uid`/`event_id`, and this HA version has **no
+  `calendar.delete_event` action** (confirmed in the action picker: "No matching actions
+  found"). Calendar sync is therefore **one-way** (create only): when the user checks off
+  the action item in the app (`action_done = true`), the `calendar_event_created` flag only
+  records that an event existed, but the code doesn't delete the event left in the calendar
+  — this is a deliberate, documented limitation, not a bug.
 
-Részletek:
-- **Cél naptár**: dedikált, Local Calendar integrációval létrehozott entitás, `calendar.dokumentum_teendok` (ténylegesen létrehozva).
-- **Esemény tartalma**: `summary` = kategória + egysoros összefoglaló; `description` = részletes összefoglaló + **mélylink** a dokumentum részletek oldalára (`.../#/documents/{id}`, a konkrét base URL-t add-on configból vesszük — lásd nyitott kérdés).
-- **Dátum**: ha az AI ki tudja olvasni a dokumentumból a határidőt (`due_date`), azt használjuk; ha nincs ilyen adat, egy közeli emlékeztető dátumot adunk (alapértelmezés: +3 nap).
+Details:
+- **Target calendar**: a dedicated entity created with the Local Calendar integration
+  (actually created as `calendar.dokumentum_teendok`; new installs default to
+  `calendar.document_todo`, see the open question below).
+- **Event content**: `summary` = category + one-line summary; `description` = detailed
+  summary + a **deep link** to the document's detail page (`.../#/documents/{id}`, with the
+  actual base URL coming from the add-on config — see open question).
+- **Date**: if the AI can read a deadline (`due_date`) from the document, that's used;
+  otherwise a nearby reminder date is used (default: +3 days).
 
-## 4. Biztonság
+## 4. Security
 
-- API csak Ingress-en keresztül érhető el (nincs kifelé nyitott port), a konténeren belüli portot a HA proxyzza.
-- Gemini API kulcs: add-on `options` (HA add-on config), nem kerül a repóba.
-- A felhasználói kör a HA saját usereire épül — nincs külön jogosultsági réteg, mivel a család HA-fiókjai már léteznek, és ez a kockázat/komplexitás arányban elég.
+- The API is only reachable through Ingress (no port is exposed externally); HA proxies the
+  port inside the container.
+- Gemini API key: stored in the add-on's `options` (HA add-on config), never in the repo.
+- The set of users is Home Assistant's own users — no separate permission layer, since
+  family members' HA accounts already exist and this is an acceptable risk/complexity
+  trade-off.
 
-## 5. Nyitott kérdések (alapértelmezett javaslattal, amíg nincs visszajelzés)
+## 5. Open questions (with a suggested default until there's feedback)
 
-| Kérdés | Javasolt alapértelmezés |
+| Question | Suggested default |
 |---|---|
-| Eredeti fotók megőrzési ideje | Megőrzés korlátlan ideig, de resize-olva (nem a telefon natív felbontásában tároljuk) — ez bőven elég a tartalom olvashatóságához, és kordában tartja a tárhelyet |
-| Ollama modell | A Hailo-Ollama add-on el lett indítva (korábban le volt állítva, ez okozta a "Failed to connect" hibát), API él a `qwen3:1.7b` modellel. Ez **szöveges, nem vision-képes** modell (megerősítve a projekt saját README-jéből: "a local LLM (Qwen3-1.7B) running on the accelerator"), ezért a dokumentum/óraállás-képfelismerésre jelenleg nem használható. **A terv ezért Gemini-entitásra áll** (`ai_task.google_ai_task_2`, élőben tesztelve, l. feljebb) — az Ollama csak akkor jöhet szóba képfeldolgozásra, ha egy vision-variánst (pl. `qwen2.5vl`) húznak fel ugyanarra a hostra |
-| Family tagok külön felhasználóként | HA saját userei → nincs külön user-kezelés az appban egyelőre |
-| Melyik naptár kapja a teendő-eseményeket | **Megoldva**: létrehozva a `calendar.dokumentum_teendok` (Local Calendar integráció), élőben tesztelve |
-| Dokumentum-mélylink base URL-je (naptáresemény leírásában) | Ingress URL nem triviálisan stabil/önfelfedezhető — add-on config opcióként kérjük be a nyilvános URL-t (pl. a Cloudflare Tunnel domain + ismert útvonal), amíg nincs jobb megoldás |
+| How long to keep original photos | Keep indefinitely, but resized (not stored at the phone's native resolution) — plenty for readability, and keeps storage in check |
+| Ollama model | The Hailo-Ollama add-on was started (it had been stopped, which caused the "Failed to connect" error), its API is alive with the `qwen3:1.7b` model. This is a **text-only, non-vision** model (confirmed from the project's own README: "a local LLM (Qwen3-1.7B) running on the accelerator"), so it can't currently be used for document/meter image recognition. **The plan therefore relies on the Gemini entity** (`ai_task.google_ai_task_2`, live-tested, see above) — Ollama only becomes an option for image processing once a vision variant (e.g. `qwen2.5vl`) is pulled onto the same host |
+| Family members as separate users | Home Assistant's own users → no separate user management in the app for now |
+| Which calendar receives action-item events | **Solved**: created `calendar.dokumentum_teendok` (Local Calendar integration), live-tested; new installs default to `calendar.document_todo` |
+| Base URL for document deep links (in calendar event descriptions) | The Ingress URL isn't trivially stable/self-discoverable — ask for the public URL as an add-on config option (e.g. the Cloudflare Tunnel domain) until there's a better solution |
 
-## 6. Implementációs fázisok (javasolt sorrend)
+## 6. Implementation phases (suggested order)
 
-1. **MVP**: backend + SQLite + Gemini adapter + egyszerű capture/lista/detail UI, még nem add-on, hanem helyi Docker Compose-ban futtatva fejlesztés közben.
-2. **HA add-on csomagolás**: config.yaml/json, Dockerfile aarch64-re, Ingress bekötés, Supervisor API teszt.
-3. **Óraállás use case**: külön capture-mód, meter AI-séma, HA entitás push.
-4. **Lokális AI fallback bekötése** (ha megerősítésre kerül az Ollama setup).
-5. **PWA finomhangolás**: manifest, ikonok, offline UX, iOS kamera-teszt élesben.
+1. **MVP**: backend + SQLite + Gemini adapter + a simple capture/list/detail UI, not yet an
+   add-on, run in local Docker Compose during development.
+2. **HA add-on packaging**: config.yaml/json, Dockerfile for aarch64, Ingress wiring,
+   Supervisor API test.
+3. **Meter reading use case**: a separate capture mode, meter AI schema, HA entity push.
+4. **Wiring up a local AI fallback** (once the Ollama setup is confirmed).
+5. **PWA polish**: manifest, icons, offline UX, live iOS camera test.
 
-## 7. Repo-struktúra (megvalósítva)
+## 7. Repo structure (as built)
 
 ```
 Scanbox-DocuSnap/
 ├── repository.yaml         # HA add-on repository manifest
-├── config.yaml             # az "Irattár" add-on definíciója (HA ezt keresi a gyökérben)
-├── Dockerfile               # teljes add-on image (frontend build + backend runtime)
-├── run.sh                  # entrypoint: HA options.json → env változók
-├── DOCS.md                 # add-on dokumentáció (HA "Documentation" fül)
+├── config.yaml             # the "Scanbox-DocuSnap" add-on definition (HA looks for this at the repo root)
+├── Dockerfile              # the full add-on image (frontend build + backend runtime)
+├── run.sh                  # entrypoint: HA options.json → env vars
+├── DOCS.md                 # add-on documentation (shown in HA's "Documentation" tab)
+├── translations/en.yaml    # per-option help text shown in the add-on's Configuration UI
 ├── backend/
 │   ├── app/
 │   │   ├── api/            # documents.py, meters.py
-│   │   ├── ai_task.py      # ai_task.generate_data hívás + séma
+│   │   ├── ai_task.py      # ai_task.generate_data call + schema
 │   │   ├── calendar_sync.py
 │   │   ├── meter_sync.py
-│   │   ├── ha_client.py    # generikus HA REST kliens
+│   │   ├── ha_client.py    # generic HA REST client
 │   │   ├── storage.py
 │   │   ├── models.py
 │   │   ├── config.py
 │   │   └── main.py
 │   ├── tests/
-│   └── Dockerfile          # csak a backend, helyi docker-compose.dev.yml-hez
+│   └── Dockerfile          # backend only, for the local docker-compose.dev.yml
 ├── frontend/
 │   ├── src/
 │   └── public/
-└── docker-compose.dev.yml  # helyi fejlesztéshez, add-on nélkül
+└── docker-compose.dev.yml  # for local development, without the add-on
 ```
 
-Megjegyzés: a Supervisor az add-on Docker build contextjét **az add-on saját mappájára**
-korlátozza — mivel a backend/frontend kód a repo gyökerében van (nem egy `addon/`
-almappában), az add-on fájljai (`config.yaml`, `Dockerfile`, `run.sh`) is a **gyökérben**
-vannak, nem egy külön mappában, hogy a `Dockerfile` COPY-utasításai elérjék őket.
+Note: Supervisor scopes the add-on's Docker build context to **the add-on's own folder** —
+since the backend/frontend code lives at the repo root (not in an `addon/` subfolder), the
+add-on's own files (`config.yaml`, `Dockerfile`, `run.sh`) also live at the **repo root**
+rather than in a separate folder, so the `Dockerfile`'s `COPY` instructions can reach them.

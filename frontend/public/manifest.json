@@ -1,6 +1,6 @@
 {
-  "name": "Dokumentumkezelő",
-  "short_name": "Dokumentumok",
+  "name": "Scanbox-DocuSnap",
+  "short_name": "DocuSnap",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#f5f5f4",

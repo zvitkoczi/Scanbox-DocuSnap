@@ -1,0 +1,29 @@
+configuration:
+  ai_task_entity_document:
+    name: Document AI Task entity
+    description: >-
+      The Home Assistant AI Task entity used to analyze scanned documents
+      (must support image attachments). Set this up first under Settings →
+      Devices & services, e.g. with the Google Generative AI (Gemini)
+      integration, then paste its entity_id here, for example
+      ai_task.google_ai_task.
+  ai_task_entity_meter:
+    name: Meter AI Task entity
+    description: >-
+      The AI Task entity used to read utility meters from photos. This can
+      be the same entity_id as above.
+  calendar_entity:
+    name: Action-item calendar
+    description: >-
+      The calendar entity that receives an event when a scanned document
+      needs action (e.g. a bill to pay). Create one first with the Local
+      Calendar integration, then enter its entity_id here. Defaults to
+      calendar.document_todo.
+  app_base_url:
+    name: Public base URL
+    description: >-
+      The public URL this add-on is reachable at, used to build a working
+      link back to a document from its calendar event description (for
+      example your Cloudflare Tunnel domain). Leave empty if you don't need
+      working links yet.
+network: {}

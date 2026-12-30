@@ -3,9 +3,9 @@ import { api } from '../api'
 import type { MeterReading, MeterType } from '../types'
 
 const METER_LABELS: Record<MeterType, string> = {
-  electricity: 'Villany',
-  gas: 'Gáz',
-  water: 'Víz',
+  electricity: 'Electricity',
+  gas: 'Gas',
+  water: 'Water',
 }
 
 export default function MeterHistory() {
@@ -25,7 +25,7 @@ export default function MeterHistory() {
   }, [meterType])
 
   async function handleCorrect(reading: MeterReading) {
-    const input = window.prompt('Helyes érték:', String(reading.value))
+    const input = window.prompt('Correct value:', String(reading.value))
     if (input === null) return
     const value = Number(input.replace(',', '.'))
     if (Number.isNaN(value)) return
@@ -56,7 +56,7 @@ export default function MeterHistory() {
 
       {error && <p className="text-sm text-red-600">{error}</p>}
       {readings.length === 0 && (
-        <p className="text-sm text-stone-400">Még nincs rögzített leolvasás.</p>
+        <p className="text-sm text-stone-400">No readings recorded yet.</p>
       )}
 
       <ul className="flex flex-col gap-2">
@@ -70,8 +70,8 @@ export default function MeterHistory() {
                 {r.value} {r.unit}
               </p>
               <p className="text-xs text-stone-400">
-                {new Date(r.created_at).toLocaleString('hu-HU')}
-                {r.corrected_manually && ' · kézzel javítva'}
+                {new Date(r.created_at).toLocaleString()}
+                {r.corrected_manually && ' · corrected manually'}
               </p>
             </div>
             <button
@@ -79,7 +79,7 @@ export default function MeterHistory() {
               onClick={() => void handleCorrect(r)}
               className="text-xs font-medium text-sky-600"
             >
-              Javítás
+              Correct
             </button>
           </li>
         ))}

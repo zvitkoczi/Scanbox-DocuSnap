@@ -5,9 +5,9 @@ import DocumentList from './pages/DocumentList'
 import MeterHistory from './pages/MeterHistory'
 
 const navItems = [
-  { to: '/', label: 'Szkennelés', end: true },
-  { to: '/documents', label: 'Dokumentumok' },
-  { to: '/meters', label: 'Óraállás' },
+  { to: '/', label: 'Scan', end: true },
+  { to: '/documents', label: 'Documents' },
+  { to: '/meters', label: 'Meters' },
 ]
 
 export default function App() {
@@ -15,7 +15,7 @@ export default function App() {
     <HashRouter>
       <div className="flex min-h-screen flex-col">
         <header className="sticky top-0 z-10 border-b border-stone-200 bg-white/90 px-4 py-3 backdrop-blur">
-          <h1 className="text-lg font-semibold text-stone-800">Dokumentumkezelő</h1>
+          <h1 className="text-lg font-semibold text-stone-800">Scanbox-DocuSnap</h1>
         </header>
 
         <main className="flex-1 px-4 py-4 pb-24">

@@ -15,7 +15,7 @@ async def lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="Dokumentumkezelő", lifespan=lifespan)
+app = FastAPI(title="Scanbox-DocuSnap", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,

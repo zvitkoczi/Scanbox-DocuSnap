@@ -32,13 +32,13 @@ export default function DocumentList() {
           checked={onlyPending}
           onChange={(e) => setOnlyPending(e.target.checked)}
         />
-        Csak a nyitott teendők
+        Only show pending actions
       </label>
 
-      {loading && <p className="text-sm text-stone-400">Betöltés...</p>}
+      {loading && <p className="text-sm text-stone-400">Loading...</p>}
       {error && <p className="text-sm text-red-600">{error}</p>}
       {!loading && documents.length === 0 && (
-        <p className="text-sm text-stone-400">Még nincs feltöltött dokumentum.</p>
+        <p className="text-sm text-stone-400">No documents uploaded yet.</p>
       )}
 
       {documents.map((doc) => (
@@ -51,12 +51,12 @@ export default function DocumentList() {
             <p className="text-xs uppercase tracking-wide text-stone-400">{doc.category}</p>
             <p className="font-medium">{doc.summary_short}</p>
             <p className="text-xs text-stone-400">
-              {new Date(doc.created_at).toLocaleDateString('hu-HU')}
+              {new Date(doc.created_at).toLocaleDateString()}
             </p>
           </div>
           {doc.action_required && !doc.action_done && (
             <span className="h-fit rounded-full bg-amber-100 px-2 py-1 text-xs font-medium text-amber-700">
-              teendő
+              action needed
             </span>
           )}
         </Link>

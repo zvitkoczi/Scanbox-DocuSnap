@@ -46,7 +46,7 @@ export default function Capture() {
               mode === m ? 'bg-white shadow text-stone-900' : 'text-stone-500'
             }`}
           >
-            {m === 'document' ? 'Dokumentum' : 'Óraállás'}
+            {m === 'document' ? 'Document' : 'Meter'}
           </button>
         ))}
       </div>
@@ -72,7 +72,7 @@ export default function Capture() {
       >
         <span className="text-4xl">📷</span>
         <span className="font-medium">
-          {status === 'uploading' ? 'Feldolgozás...' : 'Fotó készítése'}
+          {status === 'uploading' ? 'Processing...' : 'Take a photo'}
         </span>
       </button>
 
@@ -85,13 +85,13 @@ export default function Capture() {
           <p className="text-xs uppercase tracking-wide text-stone-400">{lastDocument.category}</p>
           <p className="mt-1 font-medium">{lastDocument.summary_short}</p>
           {lastDocument.action_required && (
-            <p className="mt-2 text-sm text-amber-700">⚠ Teendő: {lastDocument.action_note}</p>
+            <p className="mt-2 text-sm text-amber-700">⚠ Action needed: {lastDocument.action_note}</p>
           )}
           <Link
             to={`/documents/${lastDocument.id}`}
             className="mt-3 inline-block text-sm font-medium text-sky-600"
           >
-            Megnyitás →
+            Open →
           </Link>
         </div>
       )}

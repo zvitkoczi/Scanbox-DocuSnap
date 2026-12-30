@@ -1,4 +1,4 @@
-# Irattár
+# Scanbox-DocuSnap
 
 Snap, categorize and track your mail with AI — plus utility meter readings,
 straight into Home Assistant.
@@ -12,7 +12,7 @@ Before starting the add-on, set these up in Home Assistant:
    `ai_task.google_ai_task_2`). Settings → Devices & services → Add
    integration → search for your AI provider.
 2. **A calendar for action items**, e.g. the *Local Calendar* integration,
-   named `calendar.dokumentum_teendok` (or pick any name and set it below).
+   named `calendar.document_todo` (or pick any name and set it below).
 
 ## Configuration
 
@@ -20,7 +20,7 @@ Before starting the add-on, set these up in Home Assistant:
 |---|---|
 | `ai_task_entity_document` | AI Task entity used to analyze scanned documents (required). |
 | `ai_task_entity_meter` | AI Task entity used to read utility meters (required; can be the same entity as above). |
-| `calendar_entity` | Calendar entity that gets an event when a document needs action. Defaults to `calendar.dokumentum_teendok`. |
+| `calendar_entity` | Calendar entity that gets an event when a document needs action. Defaults to `calendar.document_todo`. |
 | `app_base_url` | Public base URL used to build the link back to a document from a calendar event description (e.g. your Cloudflare Tunnel domain). Leave empty if you don't need working links yet. |
 
 ## Usage

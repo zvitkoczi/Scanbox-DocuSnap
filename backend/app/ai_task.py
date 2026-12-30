@@ -20,6 +20,12 @@ https://contributors.home-assistant.io/core/entities/ai-task/ :
 Only `text:` and `number:` selectors are documented there; we deliberately
 avoid relying on an undocumented "select"/enum selector and instead validate
 free-text fields (like meter_type) ourselves after the call returns.
+
+The instructions/field descriptions sent to the AI, and the category names
+it's asked to use, are intentionally in Hungarian: this app analyzes the
+user's own Hungarian-language mail, and summaries in the source document's
+language are more useful than ones translated to English. This is the one
+deliberate exception to the rest of the codebase being in English.
 """
 from typing import Any
 
