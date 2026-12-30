@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scanbox DocuSnap</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>Scanbox DocuSnap</h1>
+    <p>Photograph mail or a utility meter, then review the AI’s findings before saving.</p>
+    <form id="capture">
+      <label for="kind">What are you scanning?</label>
+      <select id="kind"><option value="mail">Mail or bill</option><option value="meter">Utility meter</option></select>
+      <label for="photo">Photo (JPEG, PNG or WebP, up to 10 MB)</label>
+      <input id="photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" required>
+      <button type="submit">Analyze photo</button>
+    </form>
+    <p id="status" role="status" aria-live="polite"></p>
+    <form id="review" hidden>
+      <h2>Review before saving</h2>
+      <p>AI can make mistakes. Check all details, especially dates and readings.</p>
+      <label for="category">Category</label>
+      <input id="category" maxlength="100">
+      <label for="summary">Summary</label>
+      <textarea id="summary" maxlength="1000" required></textarea>
+      <label for="actions">Action items, one per line: YYYY-MM-DD | description</label>
+      <p class="hint">Leave the date blank for an action without a known deadline. Only dated actions are sent to the calendar.</p>
+      <textarea id="actions" placeholder="2026-03-15 | Pay the bill&#10; | Check the account"></textarea>
+      <div id="meter-fields" hidden>
+        <label for="meter-type">Meter type</label>
+        <select id="meter-type"><option value="electricity">Electricity</option><option value="gas">Gas</option><option value="water">Water</option><option value="heat">Heat</option><option value="other">Other</option></select>
+        <label for="meter-value">Reading</label>
+        <input id="meter-value" type="number" step="any" min="0">
+        <label for="meter-unit">Unit (for example kWh or m³)</label>
+        <input id="meter-unit" maxlength="30">
+      </div>
+      <button type="submit">Save record</button>
+    </form>
+    <section>
+      <h2>Saved records</h2>
+      <p>Sync each reviewed record to Home Assistant. Photos are not stored.</p>
+      <div id="records"></div>
+    </section>
+  </main>
+</body>
+</html>

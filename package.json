@@ -1,0 +1,14 @@
+{
+  "name": "scanbox-docusnap",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI-powered document scanner for mail, bills and utility meters",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
