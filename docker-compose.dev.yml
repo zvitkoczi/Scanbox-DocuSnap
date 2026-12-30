@@ -1,0 +1,20 @@
+# Local development only (no Home Assistant add-on wrapping yet, see ARCHITECTURE.md phase 1).
+# The frontend is best run separately with `npm run dev` for hot reload;
+# this only runs the backend API against a real (or mock) Home Assistant.
+services:
+  backend:
+    build: ./backend
+    ports:
+      - "8010:8000"
+    environment:
+      HA_URL: ${HA_URL:-http://host.docker.internal:8123}
+      HA_TOKEN: ${HA_TOKEN:-}
+      AI_TASK_ENTITY_DOCUMENT: ${AI_TASK_ENTITY_DOCUMENT:-}
+      AI_TASK_ENTITY_METER: ${AI_TASK_ENTITY_METER:-}
+      CALENDAR_ENTITY: ${CALENDAR_ENTITY:-calendar.dokumentum_teendok}
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:5173}
+      DATA_DIR: /data
+      MEDIA_DIR: /media
+    volumes:
+      - ./backend/devdata:/data
+      - ./backend/devdata/media:/media
