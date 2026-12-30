@@ -21,7 +21,7 @@ test('analyzes, saves and retries partially synced records without duplicating s
   const fakeFetch = async (url, options) => {
     const body = JSON.parse(options.body);
     calls.push({ url, body });
-    if (url.includes('openai.com')) return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ category: 'Bill', summary: 'Payment due', actions: [{ description: 'Pay', due_date: '2026-04-01' }] }) } }] }));
+    if (url === 'https://api.openai.com/v1/chat/completions') return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ category: 'Bill', summary: 'Payment due', actions: [{ description: 'Pay', due_date: '2026-04-01' }] }) } }] }));
     if (body.summary === 'Call' && failSecond) return new Response('', { status: 500 });
     return new Response('', { status: 200 });
   };
@@ -68,7 +68,6 @@ test('syncs meter readings and refuses to replace a newer synced reading', async
   const post = (url, body) => fetch(base + url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const make = async value => (await post('/api/records', { kind: 'meter', summary: 'Water', meter: { type: 'water', value, unit: 'm³' } })).json();
   const old = await make(100);
-  await new Promise(resolve => setTimeout(resolve, 5));
   const latest = await make(101);
   assert.equal((await post(`/api/records/${latest.id}/sync`, {})).status, 200);
   assert.equal((await post(`/api/records/${old.id}/sync`, {})).status, 400);

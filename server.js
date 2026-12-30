@@ -125,7 +125,7 @@ function createApp(options = {}) {
     }
     if (record.meter && !record.meterSynced) {
       try {
-        if (records.some(item => item.id !== record.id && item.meter?.type === record.meter.type && item.meterSynced && item.createdAt > record.createdAt)) {
+        if (records.slice(0, records.indexOf(record)).some(item => item.meter?.type === record.meter.type && item.meterSynced)) {
           throw new Error('A newer reading is already synced.');
         }
         await request(`${root}/api/states/sensor.scanbox_${record.meter.type}`, env.HA_TOKEN, {
