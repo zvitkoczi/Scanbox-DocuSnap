@@ -1,6 +1,6 @@
 # Dokumentum-szkennelő és kategorizáló rendszer — architektúra terv
 
-Státusz: **MVP implementálva és tesztelve (backend + frontend, HA add-on csomagolás nélkül) — lásd [README.md](./README.md) a részletekért és a futtatáshoz**
+Státusz: **MVP implementálva, élőben tesztelve, és HA add-onként ("Irattár") csomagolva — lásd [README.md](./README.md) a futtatáshoz és [DOCS.md](./DOCS.md) a telepítéshez. Az add-on tényleges Supervisor-buildje még nincs kipróbálva élesben.**
 
 ## 1. Cél és use case-ek
 
@@ -163,22 +163,35 @@ Részletek:
 4. **Lokális AI fallback bekötése** (ha megerősítésre kerül az Ollama setup).
 5. **PWA finomhangolás**: manifest, ikonok, offline UX, iOS kamera-teszt élesben.
 
-## 7. Repo-struktúra (javaslat)
+## 7. Repo-struktúra (megvalósítva)
 
 ```
-documenthndling/
-├── addon/                  # HA add-on config (config.yaml, Dockerfile, icon/logo)
+Scanbox-DocuSnap/
+├── repository.yaml         # HA add-on repository manifest
+├── config.yaml             # az "Irattár" add-on definíciója (HA ezt keresi a gyökérben)
+├── Dockerfile               # teljes add-on image (frontend build + backend runtime)
+├── run.sh                  # entrypoint: HA options.json → env változók
+├── DOCS.md                 # add-on dokumentáció (HA "Documentation" fül)
 ├── backend/
-│   ├── api/
-│   ├── ai/
-│   │   ├── base.py         # ImageAnalyzer interfész
-│   │   ├── gemini.py
-│   │   └── ollama.py
-│   ├── storage/
-│   ├── ha/
-│   └── models.py
+│   ├── app/
+│   │   ├── api/            # documents.py, meters.py
+│   │   ├── ai_task.py      # ai_task.generate_data hívás + séma
+│   │   ├── calendar_sync.py
+│   │   ├── meter_sync.py
+│   │   ├── ha_client.py    # generikus HA REST kliens
+│   │   ├── storage.py
+│   │   ├── models.py
+│   │   ├── config.py
+│   │   └── main.py
+│   ├── tests/
+│   └── Dockerfile          # csak a backend, helyi docker-compose.dev.yml-hez
 ├── frontend/
 │   ├── src/
 │   └── public/
 └── docker-compose.dev.yml  # helyi fejlesztéshez, add-on nélkül
 ```
+
+Megjegyzés: a Supervisor az add-on Docker build contextjét **az add-on saját mappájára**
+korlátozza — mivel a backend/frontend kód a repo gyökerében van (nem egy `addon/`
+almappában), az add-on fájljai (`config.yaml`, `Dockerfile`, `run.sh`) is a **gyökérben**
+vannak, nem egy külön mappában, hogy a `Dockerfile` COPY-utasításai elérjék őket.

@@ -1,9 +1,18 @@
-# Dokumentumkezelő
+# Dokumentumkezelő (Irattár)
 
 Lásd [ARCHITECTURE.md](./ARCHITECTURE.md) a teljes tervért. Ez a fájl a fejlesztői
-futtatáshoz és a jelenlegi állapothoz ad gyors útmutatót.
+futtatáshoz és a jelenlegi állapothoz ad gyors útmutatót. A HA add-on telepítéséhez
+lásd [DOCS.md](./DOCS.md).
 
-## Állapot (MVP, Home Assistant add-on csomagolás előtt)
+## HA add-on telepítése
+
+A repó gyökerében lévő `config.yaml` + `Dockerfile` + `run.sh` egy telepíthető HA
+add-ont ("Irattár") definiál. Telepítés: **Settings → Add-ons → Add-on Store → ⋮ →
+Repositories**, add meg: `https://github.com/zvitkoczi/Scanbox-DocuSnap`, utána az
+"Irattár" megjelenik a boltban, telepíthető és konfigurálható (lásd
+[DOCS.md](./DOCS.md) a beállítási opciókért).
+
+## Állapot (MVP)
 
 Megvan és **tesztelve** (20 automata backend teszt, pytest + respx, lásd `backend/tests/`,
 plusz kiterjedt élő tesztelés a te valódi Home Assistant-odon, lásd lent):
@@ -46,11 +55,17 @@ plusz kiterjedt élő tesztelés a te valódi Home Assistant-odon, lásd lent):
    jelenleg a teszt-kép (18450 Ft) értékét mutatja, ezt az első valódi óraállás-feltöltés
    automatikusan felülírja majd.
 
+5. **HA add-on csomagolás megírva** (`config.yaml`, `Dockerfile`, `run.sh`, `DOCS.md`,
+   `repository.yaml`): a repo gyökere közvetlenül telepíthető add-on-forrásként. A
+   `config.yaml` tartalmazza a korábban megtalált `homeassistant_api: true` beállítást
+   (anélkül 401-et kapna a Core API-hívásoknál), a `map: - media:rw`-t a `/media`
+   eléréséhez, és Ingress-t. **A tényleges Supervisor-buildet még nem teszteltük élesben**
+   (az add-on telepítését a te HA-don neked kell elindítanod).
+
 **Még nincs tesztelve**:
 
 - Kamera-hozzáférés HA Ingress iframe-ben iOS Safarin.
-- HA add-on csomagolás (config.yaml, aarch64 build) — ez még nincs megírva, a jelenlegi kód
-  sima Docker/uvicorn alapon fut.
+- Az add-on tényleges Supervisor-buildje és telepítése élesben.
 
 ## Helyi futtatás
 
@@ -88,6 +103,6 @@ tehát a böngészőben a `http://localhost:5173` címen minden működik, amíg
 
 ## Következő lépések
 
-1. HA add-on csomagolás (`addon/config.yaml` — `homeassistant_api: true`-val, aarch64 Dockerfile,
-   Ingress, `/media` mapping).
+1. Az add-on telepítése a te HA-don (Settings → Add-ons → Repositories, lásd fent), és a
+   build/indulás ellenőrzése élesben — ezt neked kell elindítanod a HA felületén.
 2. Kamera-hozzáférés tesztelése iOS Safarin, Ingress mögött.

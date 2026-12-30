@@ -1,0 +1,26 @@
+name: Irattár
+version: "0.1.0"
+slug: irattar
+description: "Snap, categorize and track your mail with AI — plus utility meter readings, straight into Home Assistant."
+url: https://github.com/zvitkoczi/Scanbox-DocuSnap
+arch:
+  - aarch64
+init: false
+startup: application
+boot: auto
+ingress: true
+ingress_port: 8000
+panel_icon: mdi:file-document-multiple-outline
+homeassistant_api: true
+map:
+  - media:rw
+options:
+  ai_task_entity_document: ""
+  ai_task_entity_meter: ""
+  calendar_entity: "calendar.dokumentum_teendok"
+  app_base_url: ""
+schema:
+  ai_task_entity_document: "str?"
+  ai_task_entity_meter: "str?"
+  calendar_entity: "str?"
+  app_base_url: "str?"
