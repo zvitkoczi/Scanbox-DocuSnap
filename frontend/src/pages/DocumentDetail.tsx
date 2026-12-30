@@ -28,14 +28,60 @@ export default function DocumentDetail() {
     }
   }
 
+  async function toggleArchived() {
+    if (!doc) return
+    setSaving(true)
+    try {
+      const updated = await api.setDocumentArchived(doc.id, !doc.archived)
+      setDoc(updated)
+    } catch (err) {
+      setError(String(err))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function handleDelete() {
+    if (!doc) return
+    if (!window.confirm(`Delete "${doc.summary_short}"? This cannot be undone.`)) return
+    setSaving(true)
+    try {
+      await api.deleteDocument(doc.id)
+      navigate('/documents')
+    } catch (err) {
+      setError(String(err))
+      setSaving(false)
+    }
+  }
+
   if (error) return <p className="text-sm text-red-600">{error}</p>
   if (!doc) return <p className="text-sm text-stone-400">Loading...</p>
 
   return (
     <div className="mx-auto flex max-w-md flex-col gap-4">
-      <button type="button" onClick={() => navigate(-1)} className="text-sm text-stone-500">
-        ← Back
-      </button>
+      <div className="flex items-center justify-between">
+        <button type="button" onClick={() => navigate(-1)} className="text-sm text-stone-500">
+          ← Back
+        </button>
+        <div className="flex gap-4">
+          <button
+            type="button"
+            onClick={() => void toggleArchived()}
+            disabled={saving}
+            className="text-sm font-medium text-stone-500 disabled:opacity-60"
+          >
+            {doc.archived ? 'Unarchive' : 'Archive'}
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleDelete()}
+            disabled={saving}
+            className="text-sm font-medium text-red-600 disabled:opacity-60"
+          >
+            Delete
+          </button>
+        </div>
+      </div>
 
       <img
         src={`api/documents/${doc.id}/image`}

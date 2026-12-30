@@ -12,6 +12,7 @@ export interface Document {
   action_done: boolean
   due_date: string | null
   calendar_event_created: boolean
+  archived: boolean
   ai_backend_used: string | null
 }
 

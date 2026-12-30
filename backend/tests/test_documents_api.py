@@ -81,6 +81,69 @@ def test_list_and_get_document(client, fake_ha_client):
     assert thumb_resp.status_code == 200
 
 
+def test_archiving_hides_document_from_default_list(client, fake_ha_client):
+    fake_ha_client.queue_response(
+        "ai_task.generate_data",
+        {
+            "data": {
+                "category": "reklám",
+                "summary_short": "x",
+                "summary_long": "y",
+                "action_required": "false",
+            }
+        },
+    )
+    doc_id = client.post(
+        "/api/documents/upload", files={"file": ("doc.jpg", _sample_jpeg(), "image/jpeg")}
+    ).json()["id"]
+
+    patch_resp = client.patch(f"/api/documents/{doc_id}", params={"archived": True})
+    assert patch_resp.status_code == 200
+    assert patch_resp.json()["archived"] is True
+
+    default_list = client.get("/api/documents").json()
+    assert all(d["id"] != doc_id for d in default_list)
+
+    full_list = client.get("/api/documents", params={"include_archived": True}).json()
+    assert any(d["id"] == doc_id for d in full_list)
+
+    unarchive_resp = client.patch(f"/api/documents/{doc_id}", params={"archived": False})
+    assert unarchive_resp.json()["archived"] is False
+    assert any(d["id"] == doc_id for d in client.get("/api/documents").json())
+
+
+def test_delete_document_removes_record_and_files(client, fake_ha_client):
+    import os
+
+    fake_ha_client.queue_response(
+        "ai_task.generate_data",
+        {
+            "data": {
+                "category": "reklám",
+                "summary_short": "x",
+                "summary_long": "y",
+                "action_required": "false",
+            }
+        },
+    )
+    body = client.post(
+        "/api/documents/upload", files={"file": ("doc.jpg", _sample_jpeg(), "image/jpeg")}
+    ).json()
+    doc_id = body["id"]
+    image_path = body["image_path"]
+
+    assert os.path.exists(image_path)
+
+    delete_resp = client.delete(f"/api/documents/{doc_id}")
+    assert delete_resp.status_code == 204
+
+    assert client.get(f"/api/documents/{doc_id}").status_code == 404
+    assert not os.path.exists(image_path)
+
+    missing_resp = client.delete(f"/api/documents/{doc_id}")
+    assert missing_resp.status_code == 404
+
+
 def test_marking_action_done_does_not_touch_calendar(client, fake_ha_client):
     # Home Assistant exposes no calendar.delete_event action (verified live),
     # so marking a document done must NOT attempt to call one - it should

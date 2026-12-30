@@ -45,3 +45,11 @@ def save_image(file_obj: BinaryIO, subfolder: str = "") -> Tuple[Path, Path, str
     media_rel = (rel_dir / filename).as_posix().lstrip("./")
     media_source_ref = f"{settings.media_source_prefix}/images/{media_rel}"
     return image_path, thumbnail_path, media_source_ref
+
+
+def delete_files(*paths: str) -> None:
+    """Best-effort delete of one or more stored files (image/thumbnail). A
+    missing file is not an error - the DB row is the source of truth for
+    whether a document exists, not the file on disk."""
+    for raw_path in paths:
+        Path(raw_path).unlink(missing_ok=True)

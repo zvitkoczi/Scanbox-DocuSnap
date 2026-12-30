@@ -14,6 +14,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return res.json() as Promise<T>
 }
 
+async function requestVoid(path: string, init?: RequestInit): Promise<void> {
+  const res = await fetch(path, init)
+  if (!res.ok) {
+    const text = await res.text().catch(() => '')
+    throw new Error(`${res.status} ${res.statusText}: ${text}`)
+  }
+}
+
 export const api = {
   listDocuments: (filters?: { category?: string; action_pending?: boolean }) => {
     const params = new URLSearchParams()
@@ -33,6 +41,11 @@ export const api = {
 
   setDocumentActionDone: (id: string, actionDone: boolean) =>
     request<Document>(`api/documents/${id}?action_done=${actionDone}`, { method: 'PATCH' }),
+
+  setDocumentArchived: (id: string, archived: boolean) =>
+    request<Document>(`api/documents/${id}?archived=${archived}`, { method: 'PATCH' }),
+
+  deleteDocument: (id: string) => requestVoid(`api/documents/${id}`, { method: 'DELETE' }),
 
   listMeterReadings: (meterType?: MeterType) => {
     const qs = meterType ? `?meter_type=${meterType}` : ''

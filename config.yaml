@@ -1,5 +1,5 @@
 name: "Scanbox-DocuSnap"
-version: "0.2.0"
+version: "0.2.1"
 slug: docusnap
 description: "Snap, categorize and track your mail with AI — plus utility meter readings, straight into Home Assistant."
 url: https://github.com/zvitkoczi/Scanbox-DocuSnap

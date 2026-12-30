@@ -72,9 +72,12 @@ async def upload_document(
 def list_documents(
     category: Optional[str] = None,
     action_pending: Optional[bool] = None,
+    include_archived: bool = False,
     session: Session = Depends(get_session),
 ) -> list[Document]:
     query = select(Document).order_by(Document.created_at.desc())
+    if not include_archived:
+        query = query.where(Document.archived == False)  # noqa: E712
     if category:
         query = query.where(Document.category == category)
     if action_pending is True:
@@ -110,6 +113,7 @@ def get_document_thumbnail(document_id: str, session: Session = Depends(get_sess
 async def update_document(
     document_id: str,
     action_done: Optional[bool] = None,
+    archived: Optional[bool] = None,
     session: Session = Depends(get_session),
 ) -> Document:
     document = session.get(Document, document_id)
@@ -122,7 +126,20 @@ async def update_document(
         # live, see calendar_sync.py docstring), so the calendar event created
         # for this document is NOT removed here - it's a one-way sync.
 
+    if archived is not None:
+        document.archived = archived
+
     session.add(document)
     session.commit()
     session.refresh(document)
     return document
+
+
+@router.delete("/{document_id}", status_code=204)
+def delete_document(document_id: str, session: Session = Depends(get_session)) -> None:
+    document = session.get(Document, document_id)
+    if not document:
+        raise HTTPException(404, "Document not found")
+    storage.delete_files(document.image_path, document.thumbnail_path)
+    session.delete(document)
+    session.commit()

@@ -31,6 +31,7 @@ class Document(SQLModel, table=True):
     action_done: bool = False
     due_date: Optional[date] = None
     calendar_event_created: bool = False
+    archived: bool = False
 
     ai_backend_used: Optional[str] = None
     ai_raw_response: Optional[str] = None
