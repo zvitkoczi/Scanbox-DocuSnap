@@ -55,17 +55,28 @@ plusz kiterjedt élő tesztelés a te valódi Home Assistant-odon, lásd lent):
    jelenleg a teszt-kép (18450 Ft) értékét mutatja, ezt az első valódi óraállás-feltöltés
    automatikusan felülírja majd.
 
-5. **HA add-on csomagolás megírva** (`config.yaml`, `Dockerfile`, `run.sh`, `DOCS.md`,
-   `repository.yaml`): a repo gyökere közvetlenül telepíthető add-on-forrásként. A
-   `config.yaml` tartalmazza a korábban megtalált `homeassistant_api: true` beállítást
-   (anélkül 401-et kapna a Core API-hívásoknál), a `map: - media:rw`-t a `/media`
-   eléréséhez, és Ingress-t. **A tényleges Supervisor-buildet még nem teszteltük élesben**
-   (az add-on telepítését a te HA-don neked kell elindítanod).
+5. **Az add-on ténylegesen telepítve és fut a te HA-don, élesben** (0.1.2): a repót
+   publikussá tettük (a te jóváhagyásoddal — a HA Supervisor csak publikus repót tud
+   klónozni), hozzáadva mint add-on repository, telepítve, konfigurálva
+   (`ai_task.google_ai_task_2` mindkét AI Task mezőben), elindítva. Az Ingress-es Web UI-n
+   keresztül mindhárom nézet (Szkennelés, Dokumentumok, Óraállás) hibátlanul működik.
+   Eközben **két újabb valós hibát találtunk és javítottunk**:
+   - A Vite build **abszolút** (`/assets/...`) útvonalakat generált, amik a domain gyökerére
+     mentek a helyes Ingress-prefix helyett → 404. Javítva: `base: './'` a `vite.config.ts`-ben
+     (+ ugyanez `manifest.json` `start_url`/`icons`-ban).
+   - A frontend saját API-hívásai (`api.ts`, és a `DocumentDetail` kép-src-je) is **abszolút**
+     `/api/...` útvonalat használtak, ugyanazzal a 404 hatással → javítva relatív
+     (`api/...`) útvonalra.
+   - Mindkét javítás után újraépítve és frissítve az add-ont (0.1.0 → 0.1.1 → 0.1.2), élőben
+     visszaellenőrizve.
 
 **Még nincs tesztelve**:
 
 - Kamera-hozzáférés HA Ingress iframe-ben iOS Safarin.
-- Az add-on tényleges Supervisor-buildje és telepítése élesben.
+- Egy teljes fotó-feltöltés ténylegesen a böngészőből az Ingress-es felületen keresztül
+  (a GET-alapú lista-betöltést igen, de a multipart feltöltést az automatizált böngésző
+  nem tudta kipróbálni, mert a kamera-input egy beágyazott iframe-ben van, amit az
+  automatizálási eszközök nem értek el) — ezt érdemes neked kipróbálnod a telefonodról.
 
 ## Helyi futtatás
 
@@ -103,6 +114,8 @@ tehát a böngészőben a `http://localhost:5173` címen minden működik, amíg
 
 ## Következő lépések
 
-1. Az add-on telepítése a te HA-don (Settings → Add-ons → Repositories, lásd fent), és a
-   build/indulás ellenőrzése élesben — ezt neked kell elindítanod a HA felületén.
-2. Kamera-hozzáférés tesztelése iOS Safarin, Ingress mögött.
+1. Próbáld ki telefonról: nyisd meg az Irattárt a HA sidebar/Settings → Apps alól, és
+   fotózz le egy valódi dokumentumot vagy órát — ez az egyetlen rész, amit innen nem
+   tudtam automatizálva kipróbálni.
+2. Ha szeretnéd, állíts be egy `app_base_url`-t az add-on konfigurációjában (jelenleg üres),
+   hogy a naptáresemények mélylinkje ténylegesen működjön.

@@ -1,6 +1,6 @@
 # Dokumentum-szkennelő és kategorizáló rendszer — architektúra terv
 
-Státusz: **MVP implementálva, élőben tesztelve, és HA add-onként ("Irattár") csomagolva — lásd [README.md](./README.md) a futtatáshoz és [DOCS.md](./DOCS.md) a telepítéshez. Az add-on tényleges Supervisor-buildje még nincs kipróbálva élesben.**
+Státusz: **MVP implementálva, HA add-onként ("Irattár") csomagolva, és ténylegesen telepítve/futtatva a felhasználó élő Home Assistant-ján (v0.1.2) — lásd [README.md](./README.md) a futtatáshoz és [DOCS.md](./DOCS.md) a telepítéshez. Az egyetlen hátralévő rész egy valódi, telefonos fotó-feltöltés kipróbálása.**
 
 ## 1. Cél és use case-ek
 
