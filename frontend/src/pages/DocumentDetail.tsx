@@ -38,7 +38,7 @@ export default function DocumentDetail() {
       </button>
 
       <img
-        src={`/api/documents/${doc.id}/image`}
+        src={`api/documents/${doc.id}/image`}
         alt={doc.summary_short}
         className="w-full rounded-2xl border border-stone-200 object-contain"
       />
