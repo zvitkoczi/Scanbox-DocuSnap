@@ -1,5 +1,5 @@
 name: Irattár
-version: "0.1.0"
+version: "0.1.1"
 slug: irattar
 description: "Snap, categorize and track your mail with AI — plus utility meter readings, straight into Home Assistant."
 url: https://github.com/zvitkoczi/Scanbox-DocuSnap
