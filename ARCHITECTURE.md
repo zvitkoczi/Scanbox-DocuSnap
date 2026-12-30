@@ -1,9 +1,10 @@
 # Document scanner and categorizer system — architecture plan
 
-Status: **MVP implemented, packaged as a Home Assistant add-on ("Scanbox-DocuSnap"), and
-actually installed/running on the user's live Home Assistant instance (v0.2.0) — see
-[README.md](./README.md) for running it and [DOCS.md](./DOCS.md) for installing it. The
-only remaining step is trying a real photo upload from a phone.**
+Status: **MVP implemented, packaged as a Home Assistant add-on ("Scanbox-DocuSnap"),
+renamed/translated to English throughout, and actually installed/running on the user's
+live Home Assistant instance (v0.2.0) — see [README.md](./README.md) for running it and
+[DOCS.md](./DOCS.md) for installing it. The only remaining step is trying a real photo
+upload from a phone.**
 
 ## 1. Goal and use cases
 

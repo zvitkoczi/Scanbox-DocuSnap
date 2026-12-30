@@ -70,6 +70,17 @@ plus extensive live testing against a real Home Assistant instance, see below):
      **absolute** `/api/...` paths, with the same 404 effect → fixed by making them relative
      (`api/...`).
    - After each fix, the add-on was rebuilt, updated, and re-verified live.
+6. **Renamed to Scanbox-DocuSnap and translated to English** (0.2.0): the app, the add-on
+   config, the docs, and the UI were renamed/translated per the user's request (repo name,
+   app name, README, and the rest of the codebase should be English, with the add-on feeling
+   production-ready). Added `translations/en.yaml` so every configuration option shows clear
+   help text in the add-on's own Configuration UI. Changing the add-on `slug` (`irattar` →
+   `docusnap`) makes this a new add-on from Supervisor's point of view, so the old install
+   was uninstalled and the new one installed, configured (same AI Task entity, and the
+   already-existing `calendar.dokumentum_teendok` entity, not the new English default), and
+   started — verified live, all English, no errors. The only intentional exception is the
+   AI Task prompts/field descriptions in `ai_task.py`, which stay in Hungarian since the app
+   analyzes the user's own Hungarian-language mail.
 
 **Not yet tested**:
 
