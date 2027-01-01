@@ -31,15 +31,25 @@ from typing import Any
 
 from .ha_client import HAClient
 
-DOCUMENT_STRUCTURE: dict[str, Any] = {
-    "category": {
+
+def _category_field(category_names: list[str]) -> dict[str, Any]:
+    """Builds the `category` structure field with the current category list
+    baked into its description, so the AI prefers an existing category but
+    can still name a new one when none of them fit (validated/normalized
+    against the Category table afterwards - see categories.py)."""
+    existing = ", ".join(f"'{name}'" for name in category_names) or "(még nincs egy sem)"
+    return {
         "description": (
-            "Rövid kategória magyarul, pl. 'számla', 'hivatalos levél', 'biztosítás', "
-            "'reklám', 'egyéb'."
+            f"A dokumentum kategóriája. Válassz ezek közül, ha illik rá valamelyik: "
+            f"{existing}. Ha egyik sem illik rá, javasolj egy rövid, új kategórianevet "
+            "magyarul."
         ),
         "required": True,
         "selector": {"text": {}},
-    },
+    }
+
+
+DOCUMENT_STRUCTURE: dict[str, Any] = {
     "summary_short": {
         "description": "Egysoros, magyar nyelvű összefoglaló a dokumentum tartalmáról.",
         "required": True,
@@ -114,7 +124,10 @@ def _as_bool(value: Any) -> bool:
     return str(value).strip().lower() in {"true", "igaz", "1", "yes"}
 
 
-async def analyze_document(client: HAClient, entity_id: str, image_media_ref: str) -> dict[str, Any]:
+async def analyze_document(
+    client: HAClient, entity_id: str, image_media_ref: str, category_names: list[str]
+) -> dict[str, Any]:
+    structure = {"category": _category_field(category_names), **DOCUMENT_STRUCTURE}
     response = await client.call_service(
         "ai_task",
         "generate_data",
@@ -122,7 +135,7 @@ async def analyze_document(client: HAClient, entity_id: str, image_media_ref: st
             "task_name": "document_analysis",
             "instructions": DOCUMENT_INSTRUCTIONS,
             "entity_id": entity_id,
-            "structure": DOCUMENT_STRUCTURE,
+            "structure": structure,
             "attachments": [
                 {"media_content_id": image_media_ref, "media_content_type": "image/jpeg"}
             ],

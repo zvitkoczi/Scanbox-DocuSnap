@@ -37,6 +37,12 @@ class Document(SQLModel, table=True):
     ai_raw_response: Optional[str] = None
 
 
+class Category(SQLModel, table=True):
+    id: str = Field(default_factory=_uuid, primary_key=True)
+    name: str = Field(unique=True, index=True)
+    created_at: datetime = Field(default_factory=_now)
+
+
 class MeterType:
     ELECTRICITY = "electricity"
     GAS = "gas"

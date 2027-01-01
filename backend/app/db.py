@@ -1,7 +1,8 @@
 from sqlalchemy import text
-from sqlmodel import Session, SQLModel, create_engine
+from sqlmodel import Session, SQLModel, create_engine, select
 
 from .config import get_settings
+from .models import Category
 
 _settings = get_settings()
 _engine = create_engine(f"sqlite:///{_settings.db_path}", connect_args={"check_same_thread": False})
@@ -9,6 +10,8 @@ _engine = create_engine(f"sqlite:///{_settings.db_path}", connect_args={"check_s
 _DEFAULT_FOR_NEW_COLUMN = {
     "archived": "0",
 }
+
+_DEFAULT_CATEGORIES = ["számla", "hivatalos levél", "biztosítás", "reklám", "egyéb"]
 
 
 def _migrate_missing_columns() -> None:
@@ -37,9 +40,19 @@ def _migrate_missing_columns() -> None:
         conn.commit()
 
 
+def _seed_default_categories() -> None:
+    with Session(_engine) as session:
+        if session.exec(select(Category)).first() is not None:
+            return
+        for name in _DEFAULT_CATEGORIES:
+            session.add(Category(name=name))
+        session.commit()
+
+
 def create_db_and_tables() -> None:
     SQLModel.metadata.create_all(_engine)
     _migrate_missing_columns()
+    _seed_default_categories()
 
 
 def get_session():

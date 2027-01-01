@@ -16,6 +16,12 @@ export interface Document {
   ai_backend_used: string | null
 }
 
+export interface Category {
+  id: string
+  name: string
+  created_at: string
+}
+
 export type MeterType = 'electricity' | 'gas' | 'water'
 
 export interface MeterReading {

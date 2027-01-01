@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from sqlmodel import Session, select
 
-from .. import ai_task, calendar_sync, storage
+from .. import ai_task, calendar_sync, categories, storage
 from ..config import get_settings
 from ..db import get_session
 from ..deps import get_ha_client
@@ -27,8 +27,11 @@ async def upload_document(
 
     image_path, thumbnail_path, media_ref = storage.save_image(file.file, subfolder="documents")
 
+    category_names = categories.list_category_names(session)
     try:
-        result = await ai_task.analyze_document(ha_client, settings.ai_task_entity_document, media_ref)
+        result = await ai_task.analyze_document(
+            ha_client, settings.ai_task_entity_document, media_ref, category_names
+        )
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(502, f"AI analysis failed: {exc}") from exc
 
@@ -42,7 +45,7 @@ async def upload_document(
     document = Document(
         image_path=str(image_path),
         thumbnail_path=str(thumbnail_path),
-        category=result["category"],
+        category=categories.resolve_category(session, result["category"]),
         summary_short=result["summary_short"],
         summary_long=result["summary_long"],
         action_required=result["action_required"],
@@ -114,6 +117,7 @@ async def update_document(
     document_id: str,
     action_done: Optional[bool] = None,
     archived: Optional[bool] = None,
+    category: Optional[str] = None,
     session: Session = Depends(get_session),
 ) -> Document:
     document = session.get(Document, document_id)
@@ -128,6 +132,9 @@ async def update_document(
 
     if archived is not None:
         document.archived = archived
+
+    if category is not None:
+        document.category = categories.resolve_category(session, category)
 
     session.add(document)
     session.commit()

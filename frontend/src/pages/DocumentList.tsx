@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
-import type { Document } from '../types'
+import type { Category, Document } from '../types'
 
 const ACTIONS_WIDTH = 160 // two 80px action buttons revealed by the swipe
 
@@ -107,15 +107,24 @@ function DocumentRow({
 
 export default function DocumentList() {
   const [documents, setDocuments] = useState<Document[]>([])
+  const [categories, setCategories] = useState<Category[]>([])
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null)
   const [onlyPending, setOnlyPending] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
+    api.listCategories().then(setCategories).catch(() => {})
+  }, [])
+
+  useEffect(() => {
     let cancelled = false
     setLoading(true)
+    const filters: { category?: string; action_pending?: boolean } = {}
+    if (onlyPending) filters.action_pending = true
+    if (selectedCategory) filters.category = selectedCategory
     api
-      .listDocuments(onlyPending ? { action_pending: true } : undefined)
+      .listDocuments(filters)
       .then((docs) => {
         if (!cancelled) setDocuments(docs)
       })
@@ -124,7 +133,7 @@ export default function DocumentList() {
     return () => {
       cancelled = true
     }
-  }, [onlyPending])
+  }, [onlyPending, selectedCategory])
 
   async function handleArchive(doc: Document) {
     try {
@@ -155,6 +164,32 @@ export default function DocumentList() {
         />
         Only show pending actions
       </label>
+
+      {categories.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setSelectedCategory(null)}
+            className={`rounded-full px-3 py-1 text-xs font-medium ${
+              selectedCategory === null ? 'bg-stone-800 text-white' : 'bg-stone-100 text-stone-600'
+            }`}
+          >
+            All
+          </button>
+          {categories.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => setSelectedCategory(c.name)}
+              className={`rounded-full px-3 py-1 text-xs font-medium ${
+                selectedCategory === c.name ? 'bg-stone-800 text-white' : 'bg-stone-100 text-stone-600'
+              }`}
+            >
+              {c.name}
+            </button>
+          ))}
+        </div>
+      )}
 
       <p className="text-xs text-stone-400">Swipe an item left for more actions.</p>
 

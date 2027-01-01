@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
-import type { Document } from '../types'
+import type { Category, Document } from '../types'
+
+const NEW_CATEGORY_OPTION = '__new__'
 
 export default function DocumentDetail() {
   const { id } = useParams<{ id: string }>()
@@ -9,11 +11,32 @@ export default function DocumentDetail() {
   const [doc, setDoc] = useState<Document | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [categories, setCategories] = useState<Category[]>([])
+  const [editingCategory, setEditingCategory] = useState(false)
+  const [newCategoryMode, setNewCategoryMode] = useState(false)
+  const [categoryDraft, setCategoryDraft] = useState('')
 
   useEffect(() => {
     if (!id) return
     api.getDocument(id).then(setDoc).catch((err) => setError(String(err)))
+    api.listCategories().then(setCategories).catch(() => {})
   }, [id])
+
+  async function saveCategory() {
+    if (!doc || !categoryDraft.trim()) return
+    setSaving(true)
+    try {
+      const updated = await api.setDocumentCategory(doc.id, categoryDraft.trim())
+      setDoc(updated)
+      setEditingCategory(false)
+      setNewCategoryMode(false)
+      api.listCategories().then(setCategories).catch(() => {})
+    } catch (err) {
+      setError(String(err))
+    } finally {
+      setSaving(false)
+    }
+  }
 
   async function toggleDone() {
     if (!doc) return
@@ -90,7 +113,74 @@ export default function DocumentDetail() {
       />
 
       <div className="rounded-2xl border border-stone-200 bg-white p-4">
-        <p className="text-xs uppercase tracking-wide text-stone-400">{doc.category}</p>
+        {!editingCategory ? (
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs uppercase tracking-wide text-stone-400">{doc.category}</p>
+            <button
+              type="button"
+              onClick={() => {
+                setCategoryDraft(doc.category)
+                setEditingCategory(true)
+              }}
+              className="text-xs font-medium text-stone-500"
+            >
+              Change
+            </button>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-2">
+            {!newCategoryMode ? (
+              <select
+                value={categoryDraft}
+                onChange={(e) => {
+                  if (e.target.value === NEW_CATEGORY_OPTION) {
+                    setNewCategoryMode(true)
+                    setCategoryDraft('')
+                  } else {
+                    setCategoryDraft(e.target.value)
+                  }
+                }}
+                className="rounded-lg border border-stone-200 p-2 text-sm"
+              >
+                {categories.map((c) => (
+                  <option key={c.id} value={c.name}>
+                    {c.name}
+                  </option>
+                ))}
+                <option value={NEW_CATEGORY_OPTION}>+ New category…</option>
+              </select>
+            ) : (
+              <input
+                type="text"
+                autoFocus
+                value={categoryDraft}
+                onChange={(e) => setCategoryDraft(e.target.value)}
+                placeholder="New category name"
+                className="rounded-lg border border-stone-200 p-2 text-sm"
+              />
+            )}
+            <div className="flex gap-3">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => void saveCategory()}
+                className="text-xs font-medium text-emerald-700 disabled:opacity-60"
+              >
+                Save
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingCategory(false)
+                  setNewCategoryMode(false)
+                }}
+                className="text-xs font-medium text-stone-400"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
         <p className="mt-1 font-semibold">{doc.summary_short}</p>
         <p className="mt-2 text-sm text-stone-600 whitespace-pre-wrap">{doc.summary_long}</p>
       </div>

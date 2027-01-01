@@ -20,7 +20,10 @@ async def test_analyze_document_happy_path(fake_ha_client):
     )
 
     result = await ai_task.analyze_document(
-        fake_ha_client, "ai_task.gemini", "media-source://media_source/local/documenthandling/images/documents/x.jpg"
+        fake_ha_client,
+        "ai_task.gemini",
+        "media-source://media_source/local/documenthandling/images/documents/x.jpg",
+        ["számla", "reklám"],
     )
 
     assert result["category"] == "számla"
@@ -32,13 +35,14 @@ async def test_analyze_document_happy_path(fake_ha_client):
     assert data["entity_id"] == "ai_task.gemini"
     assert data["attachments"][0]["media_content_type"] == "image/jpeg"
     assert "category" in data["structure"]
+    assert "számla" in data["structure"]["category"]["description"]
 
 
 @pytest.mark.asyncio
 async def test_analyze_document_defaults_when_fields_missing(fake_ha_client):
     fake_ha_client.queue_response("ai_task.generate_data", {"data": {}})
 
-    result = await ai_task.analyze_document(fake_ha_client, "ai_task.x", "media-source://x.jpg")
+    result = await ai_task.analyze_document(fake_ha_client, "ai_task.x", "media-source://x.jpg", [])
 
     assert result["category"] == "egyéb"
     assert result["action_required"] is False

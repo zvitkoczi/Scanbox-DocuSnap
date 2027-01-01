@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from .api import documents, meters
+from .api import categories, documents, meters
 from .db import create_db_and_tables
 
 
@@ -26,6 +26,7 @@ app.add_middleware(
 
 app.include_router(documents.router)
 app.include_router(meters.router)
+app.include_router(categories.router)
 
 
 @app.get("/api/health")

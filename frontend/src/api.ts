@@ -1,4 +1,4 @@
-import type { Document, MeterReading, MeterType } from './types'
+import type { Category, Document, MeterReading, MeterType } from './types'
 
 // Deliberately relative (no leading slash): under Home Assistant Ingress the
 // app is served from a path prefix (e.g. /api/hassio_ingress/<token>/), not
@@ -45,7 +45,12 @@ export const api = {
   setDocumentArchived: (id: string, archived: boolean) =>
     request<Document>(`api/documents/${id}?archived=${archived}`, { method: 'PATCH' }),
 
+  setDocumentCategory: (id: string, category: string) =>
+    request<Document>(`api/documents/${id}?category=${encodeURIComponent(category)}`, { method: 'PATCH' }),
+
   deleteDocument: (id: string) => requestVoid(`api/documents/${id}`, { method: 'DELETE' }),
+
+  listCategories: () => request<Category[]>('api/categories'),
 
   listMeterReadings: (meterType?: MeterType) => {
     const qs = meterType ? `?meter_type=${meterType}` : ''
